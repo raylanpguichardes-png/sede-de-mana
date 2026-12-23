@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+// aparelho em que o toque é a entrada principal
+export const PHONE = matchMedia('(pointer:coarse)').matches || /[?&]toque\b/.test(location.search);
 export const TAU = Math.PI * 2, D2R = Math.PI / 180;
 export const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 export const lerp = (a, b, t) => a + (b - a) * t;

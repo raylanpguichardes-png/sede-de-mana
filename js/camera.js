@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { V, clamp, lerp, damp, dampAng, dist2, yawTo, rand, smooth } from './util.js';
+import { PHONE, V, clamp, lerp, damp, dampAng, dist2, yawTo, rand, smooth } from './util.js';
 const dirY = (y) => V(Math.sin(y), 0, Math.cos(y));
 class Base {
   constructor() { this.cam = new THREE.PerspectiveCamera(52, 1, .1, 420); this.yaw = 0; this.p = V(); this.l = V(); this.fov = 52; this.hold = 0; }
@@ -20,7 +20,7 @@ export class View extends Base {
   snap(g) { const m = this.me(g); this.yaw = yawTo(m.pos, m.opp.pos); const t = this.goal(g, 0); this.p.copy(t.p); this.l.copy(t.l); this.fa = undefined; }
   goal(g, dt) {
     const m = this.me(g), o = m.opp, D = dist2(m.pos, o.pos), hid = o.pos.y > 14, my = m.pos.y > 14 ? 1 : m.pos.y; if (D > 1.5 && !hid && m.pos.y < 14) this.yaw = dampAng(this.yaw, yawTo(m.pos, o.pos), clamp(D * .75, 1.2, 5.2), dt); const w = dirY(this.yaw), r = V(-w.z, 0, w.x), oy = hid ? 0 : o.pos.y, near = clamp(1 - D / 9);
-    const back = 3.75 + near * 1.1 + Math.min(D, 20) * .05 + (m.beast ? .7 : 0) + (m.holdO || 0), p = V(m.pos.x, my, m.pos.z).addScaledVector(w, -back).addScaledVector(r, 1.15 + near * .5); p.y += 1.85 + (m.holdO || 0) * .5 + near * .35 - clamp(oy - my, -1, 2) * .35; const l = V(m.pos.x, my + 1.2, m.pos.z).lerp(V(o.pos.x, oy + 1.1, o.pos.z), clamp(2.4 / Math.max(D, 2.4) * .42 + .12, .2, .5)); const fl = g.arena.floor(p.x, p.z, 99); if (p.y < fl + .6) p.y = fl + .6; return { p, l };
+    const back = (PHONE ? 3.45 : 3.75) + near * 1.1 + Math.min(D, 20) * .05 + (m.beast ? .7 : 0) + (m.holdO || 0), p = V(m.pos.x, my, m.pos.z).addScaledVector(w, -back).addScaledVector(r, 1.15 + near * .5); p.y += 1.85 + (m.holdO || 0) * .5 + near * .35 - clamp(oy - my, -1, 2) * .35; const l = V(m.pos.x, my + 1.2, m.pos.z).lerp(V(o.pos.x, oy + 1.1, o.pos.z), clamp(2.4 / Math.max(D, 2.4) * .42 + .12, .2, .5)); const fl = g.arena.floor(p.x, p.z, 99); if (p.y < fl + .6) p.y = fl + .6; return { p, l };
   }
   update(dt, g) { const s = this.special(g, dt); if (s) { this.wasCin = !!g.cin; return this.put(g, dt, s.p, s.l, s.fov, s.k); } const t = this.goal(g, dt), m = this.me(g); this.put(g, dt, t.p, t.l, m.state === 'dash' ? 60 : 53, this.wasCin ? 999 : 10.5); this.wasCin = false; }
 }

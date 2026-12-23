@@ -13,7 +13,7 @@ Jogo de luta 3D em arena que roda no navegador, sem instalar nada. Quatro vampir
 npx serve .
 ```
 
-O jogo usa módulos JavaScript, então abrir o `index.html` com dois cliques não funciona. É preciso um navegador com WebGL 2 e, de preferência, teclado e mouse.
+O jogo usa módulos JavaScript, então abrir o `index.html` com dois cliques não funciona. É preciso um navegador com WebGL 2.
 
 ## Controles
 
@@ -29,6 +29,14 @@ O jogo usa módulos JavaScript, então abrir o `index.html` com dois cliques nã
 | Carregar mana | C (segurar) | P (segurar) |
 | Forma bestial | F | H |
 | Arremessar objetos (só na fera) | G | N |
+
+### No celular
+
+![Luta no celular, com os botões na tela](docs/capturas/celular.jpg)
+
+Jogue com a tela deitada. Arraste no lado esquerdo para andar e use os botões da direita. Segurar o ataque emenda o combo, e deslizar o dedo do dash para o pulo faz o impulso. Dá para adicionar à tela inicial e abrir como aplicativo.
+
+Para ver os controles de toque no computador, abra o endereço com `?toque` no final.
 
 ## Personagens
 
@@ -50,6 +58,7 @@ O jogo usa módulos JavaScript, então abrir o `index.html` com dois cliques nã
 |---|---|
 | `js/roster.js` | Vida, velocidade, força, custos e textos dos personagens |
 | `js/fighter.js` | Movimento, combos, parede, dash e forma bestial |
+| `js/touch.js`, `js/input.js` | Controles de toque, teclado, mouse e controle |
 | `js/skills.js` | Habilidades, ultimates e arremesso |
 | `js/ai.js` | Adversário controlado pelo computador |
 | `js/arena.js`, `js/nature.js` | Cenários |

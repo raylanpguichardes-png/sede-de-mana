@@ -1,6 +1,6 @@
 // Corpos dos vampiros: duas formas por personagem (humanoide e bestial), esculpidas por campo de distância (SDF).
 import * as THREE from 'three';
-import { V, clamp, TAU, D2R } from './util.js';
+import { PHONE, V, clamp, TAU, D2R } from './util.js';
 import { manaMaterial, outlineMaterial, auraMaterial } from './mana.js';
 import { makeWeapons } from './weapons.js';
 export { manaMaterial };
@@ -74,7 +74,7 @@ const cache = {};
 export function buildGeometry(ch, form) {
   const key = ch.id + form; if (cache[key]) return cache[key]; const p = ch.body, beast = form === 'beast', b = makeSkeleton(p, form), root = new THREE.Group(); root.add(b.hips); setBind(b, form); root.updateMatrixWorld(true);
   const W = (k, x = 0, y = 0, z = 0) => b[k].getWorldPosition(V()).add(V(x, y, z)), f = beast ? beastField(b, p) : humanField(b, p); let min, max; if (beast) { const q = p.beast, h = W('head'), k = .25 * Math.max(q.mass, q.armW * .8, 1); min = V(-k - .05, W('pL').y - .1, W('hips').z - .24 * q.mass); max = V(k + .05, Math.max(h.y, W('chest').y) + .3, h.z + .26); } else { const k = p.sw + .7; min = V(-k, -.03, -.2 * Math.max(1, p.thick)); max = V(k, W('head').y + .32, .32); }
-  const { pos, idx } = surfaceNets(f, min, max, p.thick > 1.2 ? .0165 : .0145), n = pos.length / 3, nor = [], si = [], sw = [], fl = [], mk = [], e = .005, wx = (k) => W(k);
+  const { pos, idx } = surfaceNets(f, min, max, (p.thick > 1.2 ? .0165 : .0145) * (PHONE ? 1.3 : 1)), n = pos.length / 3, nor = [], si = [], sw = [], fl = [], mk = [], e = .005, wx = (k) => W(k);
   const hand = (s) => (beast ? [wx('h' + s), W('h' + s, 0, -.1, .06)] : [wx('h' + s), W('h' + s, s === 'L' ? .09 : -.09)]), foot = (s) => (beast ? [wx('k' + s), wx('p' + s)] : [W('k' + s, 0, -.03), W('k' + s, 0, -.055, .08)]), toe = (s) => (beast ? [W('p' + s, 0, -.02), W('p' + s, 0, -.03, .09)] : [W('p' + s, 0, 0, .02), W('p' + s, 0, 0, .08)]);
   const seg = { hips: [W('hips', 0, 0, beast ? -.06 : 0), beast ? mix(W('hips'), W('spine'), .5) : W('hips', 0, .06)], spine: [wx('spine'), wx('chest')], chest: [wx('chest'), mix(W('chest'), W('neck'), .85)], neck: [wx('neck'), wx('head')], head: [W('head', 0, .03), W('head', 0, .2, beast ? .03 : 0)] }; for (const s of ['L', 'R']) { seg['u' + s] = [wx('u' + s), wx('f' + s)]; seg['f' + s] = [wx('f' + s), wx('h' + s)]; seg['h' + s] = hand(s); seg['t' + s] = [W('t' + s, 0, -.04), wx('s' + s)]; seg['s' + s] = [wx('s' + s), wx('k' + s)]; seg['k' + s] = foot(s); seg['p' + s] = toe(s); }
   const segs = BONES.map((k) => cone(seg[k][0], seg[k][1], 0, 0));

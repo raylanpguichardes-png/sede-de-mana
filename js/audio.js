@@ -3,7 +3,7 @@ import { clamp } from './util.js';
 export class Sound {
   constructor(s) { this.s = s; this.last = {}; }
   init() {
-    if (this.c) { this.c.resume?.(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; const c = this.c = new AC(); this.master = c.createDynamicsCompressor(); this.master.threshold.value = -14; this.master.ratio.value = 5; this.master.connect(c.destination); this.fx = c.createGain(); this.mu = c.createGain(); this.fx.connect(this.master); this.mu.connect(this.master);
+    if (this.c) { if (this.c.state !== 'running') this.c.resume?.(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; const c = this.c = new AC(); this.master = c.createDynamicsCompressor(); this.master.threshold.value = -14; this.master.ratio.value = 5; this.master.connect(c.destination); this.fx = c.createGain(); this.mu = c.createGain(); this.fx.connect(this.master); this.mu.connect(this.master);
     const n = c.sampleRate * 2, b = this.nb = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     const ir = c.createBuffer(2, c.sampleRate * 1.6, c.sampleRate); for (let k = 0; k < 2; k++) { const x = ir.getChannelData(k); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / x.length) ** 3.2; } this.rv = c.createConvolver(); this.rv.buffer = ir; const rg = c.createGain(); rg.gain.value = .35; this.rv.connect(rg); rg.connect(this.master); this.vol(); if (this.want) this.music(this.want);
   }
