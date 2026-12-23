@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Sede de Mana</title>
+<meta name="description" content="Jogo de luta 3D em arena, no navegador, entre quatro vampiros elfos feitos de mana.">
+<meta property="og:title" content="Sede de Mana">
+<meta property="og:description" content="Jogo de luta 3D em arena, no navegador, entre quatro vampiros elfos feitos de mana.">
+<meta property="og:image" content="/docs/capturas/capa.jpg">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.min.js"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="Cena do jogo"></canvas>
+<div id="hud" hidden></div>
+<main id="ui"><section class="boot"><h1 class="logo">Sede de Mana</h1><p id="bootmsg">Condensando mana…</p></section></main>
+<div id="over"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
