@@ -6,7 +6,7 @@ Jogo de luta 3D em arena que roda no navegador, sem instalar nada. Quatro vampir
 
 ## Jogar
 
-- **Online:** em breve
+- **Online:** https://sede-de-mana.vercel.app
 - **No computador:** abra um servidor na pasta do projeto e entre no endereço que ele mostrar.
 
 ```bash
@@ -31,6 +31,11 @@ O jogo usa módulos JavaScript, então abrir o `index.html` com dois cliques nã
 | Arremessar objetos (só na fera) | G | N |
 
 ## Personagens
+
+| | |
+|---|---|
+| ![Vhezkar](docs/capturas/vhezkar_retrato.jpg) | ![Ilzhaë](docs/capturas/ilzhae_retrato.jpg) |
+| ![Eclipse das Mil Lâminas](docs/capturas/vhezkar_r2.jpg) | ![Forma bestial de Syvhael](docs/capturas/syvhael_fera.jpg) |
 
 | Personagem | Mana | Arma |
 |---|---|---|
