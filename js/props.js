@@ -3,10 +3,10 @@ import * as THREE from 'three';
 import { V, clamp, lerp, rand, TAU, NOISE } from './util.js';
 const K = 54, HN = 40, _a = V(), _b = V();
 const CFG = {
-  vhezkar: { wraps: [[1.35, .52, 0, .62, .10], [1.1, .44, 2.2, -.5, .075], [.8, .6, 4.2, .4, .06]], kind: 'kunai', n: 3 },
-  ilzhae: { wraps: [[1.25, .5, .6, .8, .07], [1.5, .42, 3.4, -.7, .05]], kind: 'gem', n: 8 },
+  vhezkar: { wisp: 1, wraps: [[.9, .6, 0, .55, .046], [.7, .72, 2.2, -.45, .036], [.55, .82, 4.2, .4, .03], [.4, .9, 5.4, -.6, .034]], kind: 'kunai', n: 3 },
+  ilzhae: { wisp: 1, wraps: [[.8, .62, .6, .7, .034], [.65, .76, 3.4, -.6, .026], [.45, .9, 5, .5, .022]], kind: 'gem', n: 8 },
   bhorgram: { wisp: 1, wraps: [[.62, .74, .4, .5, .03], [.45, .84, 2.3, -.42, .024], [.75, .66, 4.1, .38, .02], [.38, .9, 5.5, -.6, .026]], kind: 'ember', n: 10 },
-  syvhael: { wraps: [[1.2, .5, 0, .6, .085], [1.4, .42, 3, -.62, .06]], kind: 'bubble', n: 10, chain: 1 },
+  syvhael: { wisp: 1, wraps: [[.85, .6, 0, .55, .04], [.7, .74, 3, -.55, .03], [.5, .88, 4.8, .45, .026]], kind: 'bubble', n: 10, chain: 1 },
 };
 const GEO = { gem: () => { const g = new THREE.OctahedronGeometry(.05); g.scale(.6, 1.35, .6); return g; }, bubble: () => new THREE.IcosahedronGeometry(.036, 2), ember: () => { const g = new THREE.TetrahedronGeometry(.045); g.scale(.7, 1.5, .7); return g; }, kunai: () => { const g = new THREE.ConeGeometry(.024, .17, 4); g.translate(0, .085, 0); return g; } };
 export class Props {

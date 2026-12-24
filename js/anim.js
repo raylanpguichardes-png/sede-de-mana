@@ -127,6 +127,7 @@ export class Animator {
     return [getPose(A[1], this.beast), getPose(B[1], this.beast), u];
   }
   apply(a, b, u, dt, rate) {
+    this.undo();
     for (const n of BONES) { const q = this.tgt[n], f = this.body.dim.fix?.[n]; quat(plus(a[n] || ID, f), q); if (b && u > 0) q.slerp(quat(plus(b[n] || ID, f), _q2), u); }
     for (const s of ['L', 'R']) for (const p of [a, b]) if (p && !p['k' + s] && !this.beast) { // pé tenta ficar paralelo ao chão
       const sum = (p.hips?.[0] || 0) + (p['t' + s]?.[0] || 0) + (p['s' + s]?.[0] || 0), fl = p.fly || p.lie; quat([fl ? 40 : clamp(-sum, -38, 55), 0, 0], _q);
@@ -163,7 +164,9 @@ export class Animator {
     b[end].getWorldPosition(_g).sub(A).normalize(); _h.copy(target).sub(A).normalize(); _q.setFromUnitVectors(_g, _h);
     b[up].getWorldQuaternion(_q2); _q2.premultiply(_q); b[up].parent.getWorldQuaternion(_q); b[up].quaternion.copy(_q.invert().multiply(_q2)); b[up].updateWorldMatrix(false, true);
   }
+  undo() { if (this.sv) { for (const [o, q] of this.sv) o.quaternion.copy(q); this.sv = null; } } // o apoio no chão não contamina a mola
   finish(dt, grounded) {
+    this.undo();
     const body = this.body, inner = body.inner, b = this.b, H = body.ch.body.h, m = this.meta || {}, D = body.dim;
     inner.rotation.set(this.tilt + this.pitch, this.spin, this.roll, 'YXZ'); inner.position.set(0, 0, 0); body.root.updateMatrixWorld(true);
     const ry = body.root.getWorldPosition(_p).y; let lo = 9;
@@ -176,14 +179,17 @@ export class Animator {
     if (this.tilt) lo = 0; if (this.wall) lo = .07 * H; const tgt = grounded || this.wall ? -lo - sink + (m.lift || 0) * H : m.fly && !m.lie ? 0 : -lo * .5; this.lift = Math.abs(tgt - this.lift) > 1.2 ? tgt : damp(this.lift, tgt, grounded ? 30 : 9, dt);
     const hh = .95 * H; inner.position.set(0, this.lift + hh * (1 - Math.cos(this.tilt)), -hh * Math.sin(this.tilt)); body.root.updateMatrixWorld(true);
     if (plant) for (const s of ['L', 'R']) { // pés plantados no chão
-      const k = b['k' + s], t = k.getWorldPosition(_i).clone(); if (Math.abs(t.y - ry - D.ank * H) > .5) continue; t.y = ry + D.ank * H; this.ik('t' + s, 's' + s, 'k' + s, t, 1);
-      b['s' + s].getWorldQuaternion(_q); _v.set(0, 0, 1).applyQuaternion(b['t' + s].getWorldQuaternion(_q2)); const yw = Math.atan2(_v.x, _v.z);
-      k.quaternion.copy(_q.invert().multiply(_q2.setFromAxisAngle(_g.set(0, 1, 0), yw))); k.updateWorldMatrix(false, true);
+      const k = b['k' + s], t = k.getWorldPosition(_i).clone(); const dh = Math.abs(t.y - ry - D.ank * H), kw = body.model ? smooth(clamp((.5 - dh) / .28)) : dh > .5 ? 0 : 1; if (!kw) continue; t.y = lerp(t.y, ry + D.ank * H, kw); const k0 = k.getWorldQuaternion(new THREE.Quaternion()); this.ik('t' + s, 's' + s, 'k' + s, t, 1);
+      b['s' + s].getWorldQuaternion(_q); _v.set(0, 0, 1).applyQuaternion(b['t' + s].getWorldQuaternion(_q2)); let yw = Math.atan2(_v.x, _v.z); if (body.model) { _v.set(1, 0, 0).applyQuaternion(b['t' + s].getWorldQuaternion(_q2)); yw = Math.atan2(-_v.z, _v.x); } // pelo eixo lateral da coxa o pé não gira de repente quando ela passa da vertical
+      _q2.setFromAxisAngle(_g.set(0, 1, 0), yw); if (kw < 1) _q2.copy(k0.slerp(_q2, kw)); k.quaternion.copy(_q.invert().multiply(_q2)); k.updateWorldMatrix(false, true);
     }
-    if (this.beast && grounded && !this.wall && !this.tilt && m.hands && !m.lie && !m.fly && body.model) for (const s of ['L', 'R']) { // patas da frente: não afundam e, paradas, encostam no chão
-      const h = b['h' + s], [hq, hy] = D.rest['h' + s], d = h.getWorldPosition(_i).y - ry - hy * H; if (d > 0 && !m.rest) continue; const w = m.rest ? 1 : clamp(-d / (.12 * H));
-      _i.y -= d; this.ik('u' + s, 'f' + s, 'h' + s, _i.clone(), -1); b['f' + s].getWorldQuaternion(_q); body.root.getWorldQuaternion(_q2); h.quaternion.slerp(_q.invert().multiply(_q2).multiply(hq), w); h.updateWorldMatrix(false, true);
-    }
+    if (this.beast && body.model) { // patas da frente: nunca afundam e, paradas, encostam no chão aos poucos
+      const ok = grounded && !this.wall && !this.tilt && !m.lie && !m.fly; this.of = this.of || { L: [0, 1, 2].map(() => new THREE.Quaternion()), R: [0, 1, 2].map(() => new THREE.Quaternion()) }; this.pw = damp(this.pw || 0, ok && m.rest ? 1 : 0, 9, dt); for (const s of ['L', 'R']) {
+        const u = b['u' + s], f = b['f' + s], h = b['h' + s], [hq, hy, pa, pz] = D.rest['h' + s], tip = (p) => _v.copy(p).applyMatrix4(h.matrixWorld).y - ry, jy = h.getWorldPosition(_i).y - ry - hy * H, pw = this.pw * smooth(clamp(1.6 - Math.max(0, jy) / (.22 * H))), lw = Math.min(jy, tip(pa), tip(pz)), dn = Math.max(0, jy) * pw + Math.min(0, lw); const on = ok && (Math.abs(dn) > .002 || pw > .02), J = [u, f, h], q0 = J.map((o) => o.quaternion.clone()), of = this.of[s];
+        if (on) { _i.y -= dn; this.ik('u' + s, 'f' + s, 'h' + s, _i.clone(), -1); const w = Math.max(pw, .8 * smooth(clamp(-lw / (.35 * H)))); f.getWorldQuaternion(_q); body.root.getWorldQuaternion(_q2); h.quaternion.slerp(_q.invert().multiply(_q2).multiply(hq), w); }
+        const k = dt > .2 ? 1 : 1 - Math.exp(-(on ? 20 : 14) * dt); J.forEach((o, n) => { const T = on ? _q.copy(q0[n]).invert().multiply(o.quaternion) : _q.identity(); of[n].rotateTowards(T, dt > .2 ? 9 : Math.min(of[n].angleTo(T) * k, 14 * dt)); o.quaternion.copy(q0[n]).multiply(of[n]); }); (this.sv = this.sv || []).push(...J.map((o, n) => [o, q0[n]])); u.updateWorldMatrix(false, true);
+      }
+    } else { this.pw = 0; this.of = null; }
     const wp = body.weapon;
 const st = wp.userData.string; if (st && !this.beast) { const r0 = wp.userData.rest, pull = r0 + (m.bow ? .36 * this.draw : 0), p = st.geometry.attributes.position; if (m.bow && this.draw > .05) { _i.set(0, pull, 0).applyMatrix4(wp.matrixWorld); this.ik('uR', 'fR', 'hR', _i.clone()); } p.setXYZ(1, 0, pull, 0); p.needsUpdate = true; }
   }
