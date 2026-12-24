@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { PHONE, V, clamp, TAU, D2R } from './util.js';
 import { manaMaterial, outlineMaterial, auraMaterial } from './mana.js';
+import { MODEL } from './modelo.js';
 import { makeWeapons } from './weapons.js';
 export { manaMaterial };
 
@@ -16,11 +17,11 @@ function offsets(p, form) {
   if (form === 'beast') { const q = p.beast, a = q.arm, l = q.leg, b = q.len, w = q.w; return { hips: [0, .8 * l, 0], spine: [0, .19 * b, 0], chest: [0, .21 * b, 0], neck: [0, .23 * b, -.02], head: [0, .19 * q.neck, 0], uL: [.125 * w, .12 * b, .035], fL: [0, -.29 * a, 0], hL: [0, -.32 * a, 0], tL: [.092 * w, -.02, .02], sL: [0, -.36 * l, 0], kL: [0, -.33 * l, 0], pL: [0, -.2 * l, 0] }; }
   const L = p.leg, hw = p.hipW || 1; return { hips: [0, .115 + .87 * L, 0], spine: [0, .12, 0], chest: [0, .17, 0], neck: [0, .25, -.004], head: [0, .085, .008], uL: [p.sw, .185, 0], fL: [0, -.285, 0], hL: [0, -.275, 0], tL: [.086 * hw, -.03, 0], sL: [0, -.44 * L, 0], kL: [0, -.43 * L, 0], pL: [0, -.058, .1] };
 }
-function makeSkeleton(p, form) {
-  const off = offsets(p, form); for (const k of ['u', 'f', 'h', 't', 's', 'k', 'p']) { const o = off[k + 'L']; off[k + 'R'] = [-o[0], o[1], o[2]]; }
+function makeSkeleton(p, form, M) {
+  const off = M ? M.off : offsets(p, form); if (!M) for (const k of ['u', 'f', 'h', 't', 's', 'k', 'p']) { const o = off[k + 'L']; off[k + 'R'] = [-o[0], o[1], o[2]]; }
   const b = {}; for (const n of BONES) { const o = new THREE.Bone(); o.name = n; o.position.set(...off[n]); b[n] = o; if (PARENT[n]) b[PARENT[n]].add(o); } return b;
 }
-const setBind = (b, form) => { for (const n of BONES) { const r = BIND[form][n] || [0, 0, 0]; b[n].rotation.set(r[0] * D2R, r[1] * D2R, r[2] * D2R); } };
+const setBind = (b, form, M) => { for (const n of BONES) { const r = (M ? M.bind : BIND[form])[n] || [0, 0, 0]; b[n].rotation.set(r[0] * D2R, r[1] * D2R, r[2] * D2R); } };
 
 /* ---------- SDF ---------- */
 // primitiva: [tipo, x,y,z, bx,by,bz, ra,rb, k] cone arredondado (0) ou elipsoide (1: centro, raios, -, -, k)
@@ -109,14 +110,15 @@ export class Body {
   constructor(ch, forms = ['human']) {
     this.ch = ch; this.root = new THREE.Group(); this.inner = new THREE.Group(); this.root.add(this.inner); const look = { ...ch.look, dark: ch.fx.dark };
     this.mat = manaMaterial(look); this.amat = auraMaterial(ch.fx, ch.look); this.omat = outlineMaterial(ch.fx.dark ? '#8f8b9e' : ch.look.deep, ch.fx.dark ? .0052 : .0065); this.wmat = manaMaterial(look, { side: THREE.DoubleSide, rigid: 1 }); this.mats = [this.mat, this.omat, this.amat, this.wmat]; this.f = {}; this.ft = Math.random() * 9; this.en = 0; this.vel = V();
+    const MD = this.model = MODEL[ch.id]; this.matB = this.mat; if (MD) { this.mat.dispose(); this.mat = manaMaterial(look, { model: MD.human }); this.matB = manaMaterial(look, { model: MD.beast }); this.mats[0] = this.mat; this.mats.push(this.matB); this.omat.uniforms.uC.value.set(look.rim).multiplyScalar(.85); this.omat.uniforms.uW.value = .0034; this.amat.uniforms.uPow.value = .5; }
     for (const form of forms) {
-      const b = makeSkeleton(ch.body, form), g = new THREE.Group(); this.inner.add(g); g.add(b.hips); setBind(b, form); this.inner.updateMatrixWorld(true); const skel = new THREE.Skeleton(BONES.map((n) => b[n])), geo = buildGeometry(ch, form), F = this.f[form] = { b, g, skel };
-      for (const [k, m] of [['mesh', this.mat], ['outline', this.omat], ['aura', this.amat]]) { const s = new THREE.SkinnedMesh(geo, m); s.bind(skel, new THREE.Matrix4()); s.frustumCulled = false; s.castShadow = k === 'mesh'; if (k === 'aura') s.renderOrder = 4; g.add(s); F[k] = s; }
+      const M = MD?.[form], b = makeSkeleton(ch.body, form, M), g = new THREE.Group(); this.inner.add(g); g.add(b.hips); setBind(b, form, M); this.inner.updateMatrixWorld(true); const skel = new THREE.Skeleton(BONES.map((n) => b[n])), geo = M ? M.geo : buildGeometry(ch, form), F = this.f[form] = { b, g, skel, ank: M?.ank ?? .085, sole: M?.sole ?? (form === 'beast' ? .048 : .085), toe: M?.toe ?? .15, hand: M?.hand ?? .125, fix: M?.fix };
+      for (const [k, m] of [['mesh', form === 'beast' ? this.matB : this.mat], ['outline', this.omat], ['aura', this.amat]]) { const s = new THREE.SkinnedMesh(geo, m); s.bind(skel, new THREE.Matrix4()); s.frustumCulled = false; s.castShadow = k === 'mesh'; if (k === 'aura') s.renderOrder = 4; g.add(s); F[k] = s; }
       for (const n of BONES) b[n].rotation.set(0, 0, 0); g.visible = false;
     }
-    this.weapons = makeWeapons(ch, this.wmat, this.f.human.b); this.weapon = this.weapons[0]; this.hand = ch.style === 'bow' ? 'hL' : 'hR'; this.inner.scale.setScalar(ch.body.h); this.setForm(forms[0]);
+    this.weapons = makeWeapons(ch, this.wmat, this.f.human.b, !!MD); this.weapon = this.weapons[0]; this.hand = ch.style === 'bow' ? 'hL' : 'hR'; this.inner.scale.setScalar(ch.body.h); this.setForm(forms[0]);
   }
-  setForm(n) { if (!this.f[n]) n = 'human'; this.form = n; for (const k in this.f) this.f[k].g.visible = k === n; const F = this.f[n]; this.b = F.b; this.mesh = F.mesh; this.outline = F.outline; this.aura = F.aura; }
+  setForm(n) { if (!this.f[n]) n = 'human'; this.form = n; for (const k in this.f) this.f[k].g.visible = k === n; const F = this.f[n]; this.dim = F; this.b = F.b; this.mesh = F.mesh; this.outline = F.outline; this.aura = F.aura; }
   set(name, v) { for (const m of this.mats) if (m.uniforms[name]) m.uniforms[name].value = v; }
   // en: 0 parado, 1 correndo, 2 dash. O tempo do fluxo é acumulado, então acelera sem saltos.
   flow(dt, en, vel, drag = .012) { this.en += (en - this.en) * (1 - Math.exp(-(en > this.en ? 14 : 4) * dt)); this.ft += dt * (.8 + this.en * 1.9); if (vel) this.vel.lerp(vel, 1 - Math.exp(-13 * dt)); else this.vel.multiplyScalar(Math.exp(-6 * dt)); for (const m of this.mats) { const u = m.uniforms; u.uFt.value = this.ft; u.uEn.value = this.en; u.uVel.value.copy(this.vel); u.uDrag.value = m === this.wmat ? 0 : drag; } }

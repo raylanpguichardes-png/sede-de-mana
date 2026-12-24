@@ -10,7 +10,7 @@ const taper = (k = 1, a = .12) => (t) => (t < a ? t / a : 1) * (1 - t) ** k;
 // estilhaço de cristal alongado em +Y
 export function shard(l, r, sides = 5, belly = .3) { const g = merge([{ g: flat(new THREE.CylinderGeometry(0, r, l * (1 - belly), sides, 1, true)), m: M4(0, l * belly + l * (1 - belly) / 2, 0) }, { g: flat(new THREE.CylinderGeometry(r, r * .35, l * belly, sides, 1, true)), m: M4(0, l * belly / 2, 0) }]); g.computeVertexNormals(); return g; }
 
-export function makeWeapons(ch, mat, b) {
+export function makeWeapons(ch, mat, b, bare) { // bare: a arma já faz parte do corpo modelado
   const look = ch.look, edge = new THREE.MeshBasicMaterial({ color: new THREE.Color(ch.look.edgeC || look.rim).multiplyScalar(ch.fx.dark ? 1.15 : 1.5) }), metal = new THREE.MeshStandardMaterial({ color: ch.style === 'sickle' ? '#dfe9ec' : '#3a3742', roughness: .35, metalness: .75 }), out = [];
   const grp = (bone, y = -.088) => { const g = new THREE.Group(); g.position.set(0, y, 0); b[bone].add(g); g.userData = { tip: V(0, 0, 1), base: V(0, 0, .2), edge }; out.push(g); return g; }, add = (g, geo, m = mat, mx) => { const o = new THREE.Mesh(geo, m); if (mx) o.applyMatrix4(mx); o.castShadow = true; g.add(o); return o; };
   const rod = (g, r, z0, z1, m = mat, r2 = r) => add(g, new THREE.CylinderGeometry(r2, r, z1 - z0, 8), m, M4(0, 0, (z0 + z1) / 2, Math.PI / 2));
@@ -23,6 +23,7 @@ export function makeWeapons(ch, mat, b) {
     for (const s of [1, -1]) { const limb = (t) => [-.05 + .34 * t * t - .07 * Math.sin(t * Math.PI), s * (.08 + t * .74)]; add(g, sweep(limb, (t) => .074 * (1 - t) ** .7 * (.55 + .45 * Math.min(1, t * 6)) + .012 * (1 - t), .012, 22)); add(g, sweep((t) => { const q = limb(t); return [q[0] - .024 * (1 - t), q[1]]; }, (t) => .013 * (1 - t) ** .5, .0055, 22), edge);
       for (const [t0, l, an, w] of [[.2, .16, -1.25, .035], [.45, .2, -1.0, .034], [.68, .15, -.75, .026], [.34, .12, 1.9, .022], [.86, .12, -.35, .02]]) { const q = limb(t0), dy = Math.sin(an), dz = s * Math.cos(an) * (Math.abs(an) > 1.5 ? 1 : 1); add(g, sweep((t) => [q[0] + dy * l * t + .03 * t * t * (an < 0 ? 1 : 0), q[1] + dz * l * t], taper(.8, .05) && ((t) => w * (1 - t) ** .85), .007, 8), t0 === .45 ? edge : mat); } }
     g.userData.tip.set(0, .22, .8); g.userData.base.set(0, -.04, .1); const st = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, .27, .8, 0, .27, 0, 0, .27, -.8], 3)), new THREE.LineBasicMaterial({ color: edge.color })); st.frustumCulled = false; g.add(st); g.userData.string = st; g.userData.rest = .27;
+  } else if (ch.style === 'fists' && bare) { for (const S of ['R', 'L']) { const h = grp('h' + S, -.06); h.userData.tip.set(0, -.24, .04); h.userData.base.set(0, .02, 0); }
   } else if (ch.style === 'fists') { // manoplas de cristal vulcânico
     const R = (() => { let s = 77; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })(), ico = (r, d = 0) => { const q = new THREE.IcosahedronGeometry(r, d); return flat(q); };
     for (const s of [1, -1]) { const S = s > 0 ? 'L' : 'R', h = grp('h' + S, -.06), L = [], T = 1.12;

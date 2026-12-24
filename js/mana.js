@@ -28,12 +28,15 @@ const flowU = () => ({ uFt: { value: 0 }, uEn: { value: 0 }, uDrag: { value: .01
 const C = (h) => ({ value: new THREE.Color(h) });
 
 export function manaMaterial(look, extra = {}) {
-  const magma = look.style === 'magma';
+  const magma = look.style === 'magma', M = extra.model;
   return new THREE.ShaderMaterial({
-    defines: { ...(magma ? { MAGMA: 1 } : {}), ...(extra.rigid ? { RIGID: 1 } : {}) },
-    uniforms: { ...flowU(), uBase: C(look.base), uDeep: C(look.deep), uRim: C(look.rim), uVein: C(look.vein), uHot: C(look.hot || look.rim), uClaw: C(look.claw || '#ffffff'), uGlow: { value: look.glow || 1 }, uDark: { value: look.dark ? 1 : 0 }, uHit: { value: 0 }, uIce: { value: 0 }, uBurn: { value: 0 }, uAlpha: { value: 1 }, uDissolve: { value: 0 }, uMelt: { value: 0 }, uSun: { value: V(.5, .8, .35).normalize() } },
-    vertexShader: VERT('w.xyz=flowWorld(w.xyz,N,aFl.x,1.-aMk.x*.8); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w;'),
-    fragmentShader: `uniform vec3 uBase,uDeep,uRim,uVein,uHot,uSun,uClaw; uniform float uGlow,uTime,uFt,uEn,uHit,uIce,uBurn,uAlpha,uDissolve,uBeast,uDark,uMelt; varying vec3 vN,vW,vB,vF,vK;
+    defines: { ...(magma ? { MAGMA: 1 } : {}), ...(extra.rigid ? { RIGID: 1 } : {}), ...(M ? { MODEL: 1 } : {}) },
+    uniforms: { ...flowU(), ...(M ? { uMap: { value: M.map }, uNor: { value: M.nor } } : {}), uBase: C(look.base), uDeep: C(look.deep), uRim: C(look.rim), uVein: C(look.vein), uHot: C(look.hot || look.rim), uClaw: C(look.claw || '#ffffff'), uGlow: { value: look.glow || 1 }, uDark: { value: look.dark ? 1 : 0 }, uHit: { value: 0 }, uIce: { value: 0 }, uBurn: { value: 0 }, uAlpha: { value: 1 }, uDissolve: { value: 0 }, uMelt: { value: 0 }, uSun: { value: V(.5, .8, .35).normalize() } },
+    vertexShader: VERT('w.xyz=flowWorld(w.xyz,N,aFl.x,1.-aMk.x*.8); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w;\n#ifdef MODEL\n vU=uv;\n#endif\n', '#ifdef MODEL\nvarying vec2 vU;\n#endif'),
+    fragmentShader: `#ifdef MODEL
+uniform sampler2D uMap,uNor; varying vec2 vU;
+#endif
+uniform vec3 uBase,uDeep,uRim,uVein,uHot,uSun,uClaw; uniform float uGlow,uTime,uFt,uEn,uHit,uIce,uBurn,uAlpha,uDissolve,uBeast,uDark,uMelt; varying vec3 vN,vW,vB,vF,vK;
 ${NOISE}
 float ridg(vec3 p){ float n=1.-abs(vnoise(p)*2.-1.); return n*n; }
 // feixe de fibras em hélice ao redor do membro: x = perfil 0..1 dentro da fibra, y = borda, z = id
@@ -45,7 +48,16 @@ vec3 plates(vec2 x,float per){ vec2 n=floor(x),f=fract(x); vec2 mg,mr; float md=
 void main(){
  vec3 N=normalize(vN),V=normalize(cameraPosition-vW); if(!gl_FrontFacing)N=-N; vec3 N0=N; float t=uFt,s=vF.x; float pulse,line=0.,p1=.5,hot=0.; vec3 c;
  float dn=vnoise(vB*22.+uTime*.2); if(dn<uDissolve*1.05)discard;
-#ifdef RIGID
+#ifdef MODEL
+ float melt=uMelt*smoothstep(.45,1.2,s)*(1.-vK.x); if(melt>.01&&vnoise(vec3(vB.xy*8.,vB.z*8.-t*2.))<melt*.72)discard;
+ vec3 tx=texture2D(uMap,vU).rgb,nm=texture2D(uNor,vU).xyz*2.-1.; { vec3 q0=dFdx(vW),q1=dFdy(vW); vec2 a=dFdx(vU),b=dFdy(vU); vec3 q1p=cross(q1,N),q0p=cross(N,q0),T=q1p*a.x+q0p*b.x,B=q1p*a.y+q0p*b.y; float dt=max(dot(T,T),dot(B,B)); float sc=dt==0.?0.:inversesqrt(dt); N=normalize(T*(nm.x*sc)+B*(nm.y*sc)+N*nm.z); }
+ float nv=clamp(dot(N,V),0.,1.),d=dot(N,uSun),mask=smoothstep(.5,.95,vK.x);
+ float heat=clamp((tx.g-tx.b*1.15)*5.5,0.,1.),vein=smoothstep(.22,.75,tx.r)*(1.-smoothstep(.035,.14,tx.b)),run=pow(.5+.5*sin(s*7.-t*3.2+vnoise(vB*5.)*2.5),3.),fl=.55+.75*vnoise(vB*7.+vec3(0.,-t*1.3,0.));
+ float lit=.23+.72*smoothstep(-.3,.9,d)+.10*N.y; vec3 al=tx*(1.-.55*smoothstep(.25,.9,tx.r)*(1.-heat)); c=al*lit; c*=mix(.55,1.,smoothstep(.05,.55,nv));
+ vec3 R=reflect(-V,N); c+=mix(uRim,vec3(1.),.35)*pow(max(dot(R,uSun),0.),26.)*.20*(1.-.4*mask); c+=vec3(.5,.56,.7)*pow(max(R.y,0.),4.)*.035;
+ line=vein; hot=heat; pulse=run; c+=uVein*vein*(.09+.30*run*(.35+uEn)+.10*uEn)*fl*uGlow; c+=mix(uVein,uHot,.6)*heat*(.50+.45*uEn+.45*run)*fl*uGlow;
+ float fr=pow(1.-clamp(dot(N0,V),0.,1.),2.6); c+=uRim*(smoothstep(.3,.7,fr)*.16+smoothstep(.66,.95,fr)*.42)*(.8+.35*uEn)*uGlow; if(melt>.01)c+=uRim*melt*.7;
+#elif defined(RIGID)
  vec3 q=vB*vec3(9.,9.,9.); float nv=clamp(dot(N,V),0.,1.); float fc=h31(floor(N*6.+.5)+3.); float body=fbm(q+vec3(0.,0.,-t*.9)); float s1=pow(ridg(q*.8+vec3(0.,-t*.5,-t*1.1)+body),4.);
  float d=dot(N,uSun)*.5+.5; float T=smoothstep(.3,.8,d)*.75+fc*.3; c=mix(uDeep,uBase,T);
 #ifdef MAGMA

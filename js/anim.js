@@ -110,6 +110,7 @@ const ID = [0, 0, 0];
 // cada junta é uma mola: pontas mais soltas atrasam e passam um pouco do alvo, como água dentro do corpo
 const SPR = { hips: [1.25, .92], spine: [1.12, .8], chest: [1.04, .74], neck: [.95, .7], head: [.88, .66], uL: [1.05, .72], fL: [.92, .62], hL: [.8, .56], tL: [1.3, .92], sL: [1.3, .9], kL: [1.2, .85] }; SPR.pL = [1.1, .8]; for (const k of ['u', 'f', 'h', 't', 's', 'k', 'p']) SPR[k + 'R'] = SPR[k + 'L'];
 const _d = new THREE.Quaternion(), _w = V();
+const _s3 = [0, 0, 0], plus = (r, f) => { if (!f) return r; for (let i = 0; i < 3; i++) _s3[i] = r[i] + f[i]; return _s3; };
 const quat = (r, q) => q.setFromEuler(_e.set(r[0] * D2R, r[1] * D2R, r[2] * D2R));
 
 export class Animator {
@@ -125,7 +126,7 @@ export class Animator {
     return [getPose(A[1], this.beast), getPose(B[1], this.beast), u];
   }
   apply(a, b, u, dt, rate) {
-    for (const n of BONES) { const q = this.tgt[n]; quat(a[n] || ID, q); if (b && u > 0) q.slerp(quat(b[n] || ID, _q2), u); }
+    for (const n of BONES) { const q = this.tgt[n], f = this.body.dim.fix?.[n]; quat(plus(a[n] || ID, f), q); if (b && u > 0) q.slerp(quat(plus(b[n] || ID, f), _q2), u); }
     for (const s of ['L', 'R']) for (const p of [a, b]) if (p && !p['k' + s] && !this.beast) { // pé tenta ficar paralelo ao chão
       const sum = (p.hips?.[0] || 0) + (p['t' + s]?.[0] || 0) + (p['s' + s]?.[0] || 0), fl = p.fly || p.lie; quat([fl ? 40 : clamp(-sum, -38, 55), 0, 0], _q);
       const q = this.tgt['k' + s]; if (p === a) q.copy(_q); else q.slerp(_q, u);
@@ -162,19 +163,19 @@ export class Animator {
     b[up].getWorldQuaternion(_q2); _q2.premultiply(_q); b[up].parent.getWorldQuaternion(_q); b[up].quaternion.copy(_q.invert().multiply(_q2)); b[up].updateWorldMatrix(false, true);
   }
   finish(dt, grounded) {
-    const body = this.body, inner = body.inner, b = this.b, H = body.ch.body.h, m = this.meta || {};
+    const body = this.body, inner = body.inner, b = this.b, H = body.ch.body.h, m = this.meta || {}, D = body.dim;
     inner.rotation.set(this.tilt + this.pitch, this.spin, this.roll, 'YXZ'); inner.position.set(0, 0, 0); body.root.updateMatrixWorld(true);
     const ry = body.root.getWorldPosition(_p).y; let lo = 9;
     const pt = (n, x, y, z) => { _v.set(x, y, z).applyMatrix4(b[n].matrixWorld); lo = Math.min(lo, _v.y - ry); };
     if (m.lie) { pt('hips', 0, 0, -.1); pt('chest', 0, .1, -.11); pt('head', 0, .1, -.1); pt('kL', 0, 0, 0); pt('kR', 0, 0, 0); }
-    else if (this.beast) { for (const s of ['pL', 'pR']) { pt(s, 0, -.048, 0); pt(s, 0, -.048, .1); } if (m.hands) for (const s of ['hL', 'hR']) { pt(s, 0, -.125, .02); pt(s, 0, -.125, .1); } }
-    else for (const s of ['kL', 'kR']) { pt(s, 0, -.085, 0); pt(s, 0, -.085, .15); pt(s, 0, -.06, -.05); }
+    else if (this.beast) { for (const s of ['pL', 'pR']) { pt(s, 0, -D.sole, 0); pt(s, 0, -D.sole, .1); } if (m.hands) for (const s of ['hL', 'hR']) { pt(s, 0, -D.hand, .02); pt(s, 0, -D.hand, .1); } }
+    else for (const s of ['kL', 'kR']) { pt(s, 0, -D.sole, 0); pt(s, 0, -D.sole, D.toe); pt(s, 0, -.06, -.05); }
     const plant = grounded && !this.beast && !this.wall && m.plant !== 0 && !m.lie && !m.hands && !m.fly; let sink = 0;
     if (plant) sink = Math.min(Math.abs(b.kL.getWorldPosition(_v).y - b.kR.getWorldPosition(_c).y) * .5, .14 * H);
     if (this.tilt) lo = 0; if (this.wall) lo = .07 * H; const tgt = grounded || this.wall ? -lo - sink + (m.lift || 0) * H : m.fly && !m.lie ? 0 : -lo * .5; this.lift = Math.abs(tgt - this.lift) > 1.2 ? tgt : damp(this.lift, tgt, grounded ? 30 : 9, dt);
     const hh = .95 * H; inner.position.set(0, this.lift + hh * (1 - Math.cos(this.tilt)), -hh * Math.sin(this.tilt)); body.root.updateMatrixWorld(true);
     if (plant) for (const s of ['L', 'R']) { // pés plantados no chão
-      const k = b['k' + s], t = k.getWorldPosition(_i).clone(); if (Math.abs(t.y - ry - .085 * H) > .5) continue; t.y = ry + .085 * H; this.ik('t' + s, 's' + s, 'k' + s, t, 1);
+      const k = b['k' + s], t = k.getWorldPosition(_i).clone(); if (Math.abs(t.y - ry - D.ank * H) > .5) continue; t.y = ry + D.ank * H; this.ik('t' + s, 's' + s, 'k' + s, t, 1);
       b['s' + s].getWorldQuaternion(_q); _v.set(0, 0, 1).applyQuaternion(b['t' + s].getWorldQuaternion(_q2)); const yw = Math.atan2(_v.x, _v.z);
       k.quaternion.copy(_q.invert().multiply(_q2.setFromAxisAngle(_g.set(0, 1, 0), yw))); k.updateWorldMatrix(false, true);
     }
