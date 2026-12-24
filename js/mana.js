@@ -55,7 +55,7 @@ void main(){
  float heat=clamp((tx.g-tx.b*1.15)*5.5,0.,1.),vein=smoothstep(.22,.75,tx.r)*(1.-smoothstep(.035,.14,tx.b)),run=pow(.5+.5*sin(s*7.-t*3.2+vnoise(vB*5.)*2.5),3.),fl=.55+.75*vnoise(vB*7.+vec3(0.,-t*1.3,0.));
  float lit=.23+.72*smoothstep(-.3,.9,d)+.10*N.y; vec3 al=tx*(1.-.55*smoothstep(.25,.9,tx.r)*(1.-heat)); c=al*lit; c*=mix(.55,1.,smoothstep(.05,.55,nv));
  vec3 R=reflect(-V,N); c+=mix(uRim,vec3(1.),.35)*pow(max(dot(R,uSun),0.),26.)*.20*(1.-.4*mask); c+=vec3(.5,.56,.7)*pow(max(R.y,0.),4.)*.035;
- line=vein; hot=heat; pulse=run; c+=uVein*vein*(.09+.30*run*(.35+uEn)+.10*uEn)*fl*uGlow; c+=mix(uVein,uHot,.6)*heat*(.50+.45*uEn+.45*run)*fl*uGlow;
+ line=vein; hot=heat; pulse=run; c+=mix(uVein,uHot,.07)*vein*(.30+.42*run*(.35+uEn)+.12*uEn)*fl*uGlow; c+=mix(uVein,uHot,.6)*heat*(.75+.45*uEn+.45*run)*fl*uGlow;
  float fr=pow(1.-clamp(dot(N0,V),0.,1.),2.6); c+=uRim*(smoothstep(.3,.7,fr)*.16+smoothstep(.66,.95,fr)*.42)*(.8+.35*uEn)*uGlow; if(melt>.01)c+=uRim*melt*.7;
 #elif defined(RIGID)
  vec3 q=vB*vec3(9.,9.,9.); float nv=clamp(dot(N,V),0.,1.); float fc=h31(floor(N*6.+.5)+3.); float body=fbm(q+vec3(0.,0.,-t*.9)); float s1=pow(ridg(q*.8+vec3(0.,-t*.5,-t*1.1)+body),4.);
