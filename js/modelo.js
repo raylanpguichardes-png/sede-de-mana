@@ -8,7 +8,7 @@ const T = { uint16: Uint16Array, int8: Int8Array, uint8: Uint8Array, int16: Int1
 const EXTRA = {
   vhezkar: { human: { ank: .105, sole: .1, toe: .17, lv: [.34, .85], fix: {} }, beast: { sole: .1, hand: .185, claw: .15, lv: [.45, .95], fix: { hips: [7, 0, 0], tL: [-6, 0, 0], tR: [-6, 0, 0], head: [-6, 0, 0] } } },
   ilzhae: { human: { ank: .105, sole: .1, toe: .17, lv: [.76, .97], al: [1.45, .3], fix: {} }, beast: { sole: .11, hand: .17, claw: .15, lv: [.8, .98], al: [1.45, .35], fix: {} } },
-  syvhael: { human: { ank: .105, sole: .1, toe: .17, lv: [.52, .92], fix: {} }, beast: { sole: .1, hand: .17, claw: .15, lv: [.6, .95], fix: { hips: [5, 0, 0], tL: [-4, 0, 0], tR: [-4, 0, 0], head: [-5, 0, 0] } } },
+  syvhael: { human: { ank: .105, sole: .1, toe: .17, lv: [.52, .92], al: [1.22, .3], fix: {} }, beast: { sole: .1, hand: .17, claw: .15, lv: [.6, .95], al: [1.15, .3], fix: { hips: [5, 0, 0], tL: [-4, 0, 0], tR: [-4, 0, 0], head: [-5, 0, 0] } } },
   bhorgram: {
   human: { ank: .105, sole: .1, toe: .17, fix: { uL: [0, 0, 15], uR: [0, 0, -15], tL: [0, 0, 4], tR: [0, 0, -4] } },
   beast: { sole: .075, hand: .30, claw: .2, fix: { hips: [-11, 0, 0], uL: [11, 0, 0], uR: [11, 0, 0], tL: [11, 0, 0], tR: [11, 0, 0], head: [-9, 0, 0] } },

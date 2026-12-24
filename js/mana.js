@@ -59,7 +59,11 @@ void main(){
  float lum=dot(sqrt(tx),vec3(.3,.59,.11)),heat=0.,vein=smoothstep(uLv.x,uLv.y,lum)*(1.-.7*mask);
 #endif
  float run=pow(.5+.5*sin(s*7.-t*3.2+vnoise(vB*5.)*2.5),3.),fl=.55+.75*vnoise(vB*7.+vec3(0.,-t*1.3,0.));
- float lit=.23+.72*smoothstep(-.3,.9,d)+.10*N.y; 
+ float lit=.23+.72*smoothstep(-.3,.9,d)+.10*N.y;
+#ifndef MAGMA
+ lit+=(.10+.10*min(uEn,1.6))*(1.-uDark*.7);
+#endif
+ 
 #ifdef MAGMA
  vec3 al=tx*(1.-.55*smoothstep(.25,.9,tx.r)*(1.-heat));
 #else
@@ -67,8 +71,8 @@ void main(){
 #endif
   c=al*lit; c*=mix(.55,1.,smoothstep(.05,.55,nv));
  vec3 R=reflect(-V,N); c+=mix(uRim,vec3(1.),.35)*pow(max(dot(R,uSun),0.),26.)*.20*(1.-.4*mask); c+=vec3(.5,.56,.7)*pow(max(R.y,0.),4.)*.035;
- line=vein; hot=heat; pulse=run; c+=mix(uVein,uHot,.07)*vein*(.30+.42*run*(.35+uEn)+.12*uEn)*fl*uGlow; c+=mix(uVein,uHot,.6)*heat*(.75+.45*uEn+.45*run)*fl*uGlow;
- float fr=pow(1.-clamp(dot(N0,V),0.,1.),2.6); c+=uRim*(smoothstep(.3,.7,fr)*.16+smoothstep(.66,.95,fr)*.42)*(.8+.35*uEn)*uGlow; if(melt>.01)c+=uRim*melt*.7;
+ line=vein; hot=heat; pulse=run; c+=mix(uVein,uHot,.07)*vein*(.36+.46*run*(.35+uEn)+.34*min(uEn,1.8)*(1.-.45*uDark))*fl*uGlow; c+=mix(uVein,uHot,.6)*heat*(.8+.62*uEn+.45*run)*fl*uGlow;
+ float fr=pow(1.-clamp(dot(N0,V),0.,1.),2.6); c+=uRim*(smoothstep(.3,.7,fr)*(.16+.09*uEn)+smoothstep(.66,.95,fr)*.46)*(.85+.45*uEn)*uGlow; if(melt>.01)c+=uRim*melt*.7;
 #elif defined(RIGID)
  vec3 q=vB*vec3(9.,9.,9.); float nv=clamp(dot(N,V),0.,1.); float fc=h31(floor(N*6.+.5)+3.); float body=fbm(q+vec3(0.,0.,-t*.9)); float s1=pow(ridg(q*.8+vec3(0.,-t*.5,-t*1.1)+body),4.);
  float d=dot(N,uSun)*.5+.5; float T=smoothstep(.3,.8,d)*.75+fc*.3; c=mix(uDeep,uBase,T);
