@@ -128,7 +128,7 @@ let padPrev = {}; function padMenu() { const p = input.pad(0); if (!p || (mode =
 
 let last = 0;
 function frame(now) {
-  requestAnimationFrame(frame); const raw = Math.min(.1, (now - last) / 1000 || .016); last = now; if (window.__hold) return; step(raw);
+  requestAnimationFrame(frame); const gap = (now - last) / 1000 || .016, raw = Math.min(.1, gap); last = now; if (R) R.skip = gap > .3; /* janela em segundo plano não conta como lentidão */ if (window.__hold) return; step(raw);
 }
 function step(raw) {
   padMenu(); const dt = Math.min(raw, .05);
