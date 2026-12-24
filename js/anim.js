@@ -85,6 +85,7 @@ def('B_kick', Q4({ pit: 100, sp: -10, ch: -6, nk: -10, hw: 30, L: [0, -20, 0], R
 def('g_w', Q4({ pit: 74, sp: 8, ch: 10, nk: 0, hw: 40, L: [-44, -40, -20], R: [-44, -40, -20], lz: 24, rz: -24, ...HB })); def('g_l', Q4({ pit: 16, sp: -8, ch: -10, nk: 4, hw: 0, L: [-172, -196, -180], R: [-172, -196, -180], lz: 14, rz: -14, ...HB })); def('g_t', Q4({ pit: 72, sp: 8, ch: 10, nk: -6, hw: 24, L: [-78, -74, -50], R: [-78, -74, -50], ...HB }));
 export const POSES = P;
 for (const k of ['h_w', 'h_s', 'h_f', 'b_w', 'b_s', 'b_f', 'o_w', 'o_s', 'o_f', 'u_w', 'u_s', 't_w', 't_s', 'kick', 'c_w', 'c_s', 'p_w', 'p_s', 'p_f']) P[k + 'm'] = mirror(P[k]);
+P.idle_beast.rest = P.B_charge.rest = 1; // patas da frente apoiadas
 export const getPose = (n, beast) => (beast && P['B_' + n]) || P[n];
 
 // corridas procedurais
@@ -178,6 +179,10 @@ export class Animator {
       const k = b['k' + s], t = k.getWorldPosition(_i).clone(); if (Math.abs(t.y - ry - D.ank * H) > .5) continue; t.y = ry + D.ank * H; this.ik('t' + s, 's' + s, 'k' + s, t, 1);
       b['s' + s].getWorldQuaternion(_q); _v.set(0, 0, 1).applyQuaternion(b['t' + s].getWorldQuaternion(_q2)); const yw = Math.atan2(_v.x, _v.z);
       k.quaternion.copy(_q.invert().multiply(_q2.setFromAxisAngle(_g.set(0, 1, 0), yw))); k.updateWorldMatrix(false, true);
+    }
+    if (this.beast && grounded && !this.wall && !this.tilt && m.hands && !m.lie && !m.fly && body.model) for (const s of ['L', 'R']) { // patas da frente: não afundam e, paradas, encostam no chão
+      const h = b['h' + s], [hq, hy] = D.rest['h' + s], d = h.getWorldPosition(_i).y - ry - hy * H; if (d > 0 && !m.rest) continue; const w = m.rest ? 1 : clamp(-d / (.12 * H));
+      _i.y -= d; this.ik('u' + s, 'f' + s, 'h' + s, _i.clone(), -1); b['f' + s].getWorldQuaternion(_q); body.root.getWorldQuaternion(_q2); h.quaternion.slerp(_q.invert().multiply(_q2).multiply(hq), w); h.updateWorldMatrix(false, true);
     }
     const wp = body.weapon;
 const st = wp.userData.string; if (st && !this.beast) { const r0 = wp.userData.rest, pull = r0 + (m.bow ? .36 * this.draw : 0), p = st.geometry.attributes.position; if (m.bow && this.draw > .05) { _i.set(0, pull, 0).applyMatrix4(wp.matrixWorld); this.ik('uR', 'fR', 'hR', _i.clone()); } p.setXYZ(1, 0, pull, 0); p.needsUpdate = true; }

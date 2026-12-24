@@ -10,9 +10,9 @@ const taper = (k = 1, a = .12) => (t) => (t < a ? t / a : 1) * (1 - t) ** k;
 // estilhaço de cristal alongado em +Y
 export function shard(l, r, sides = 5, belly = .3) { const g = merge([{ g: flat(new THREE.CylinderGeometry(0, r, l * (1 - belly), sides, 1, true)), m: M4(0, l * belly + l * (1 - belly) / 2, 0) }, { g: flat(new THREE.CylinderGeometry(r, r * .35, l * belly, sides, 1, true)), m: M4(0, l * belly / 2, 0) }]); g.computeVertexNormals(); return g; }
 
-export function makeWeapons(ch, mat, b, bare) { // bare: a arma já faz parte do corpo modelado
+export function makeWeapons(ch, mat, b, bare, grip) { // bare: a arma já faz parte do corpo modelado
   const look = ch.look, edge = new THREE.MeshBasicMaterial({ color: new THREE.Color(ch.look.edgeC || look.rim).multiplyScalar(ch.fx.dark ? 1.15 : 1.5) }), metal = new THREE.MeshStandardMaterial({ color: ch.style === 'sickle' ? '#dfe9ec' : '#3a3742', roughness: .35, metalness: .75 }), out = [];
-  const grp = (bone, y = -.088) => { const g = new THREE.Group(); g.position.set(0, y, 0); b[bone].add(g); g.userData = { tip: V(0, 0, 1), base: V(0, 0, .2), edge }; out.push(g); return g; }, add = (g, geo, m = mat, mx) => { const o = new THREE.Mesh(geo, m); if (mx) o.applyMatrix4(mx); o.castShadow = true; g.add(o); return o; };
+  const grp = (bone, y = -.088) => { const g = new THREE.Group(); g.position.set(0, y, 0); const G = grip && bone[0] === 'h' && grip[bone[1]]; if (G) g.position.set(...G); b[bone].add(g); g.userData = { tip: V(0, 0, 1), base: V(0, 0, .2), edge }; out.push(g); return g; }, add = (g, geo, m = mat, mx) => { const o = new THREE.Mesh(geo, m); if (mx) o.applyMatrix4(mx); o.castShadow = true; g.add(o); return o; };
   const rod = (g, r, z0, z1, m = mat, r2 = r) => add(g, new THREE.CylinderGeometry(r2, r, z1 - z0, 8), m, M4(0, 0, (z0 + z1) / 2, Math.PI / 2));
   if (ch.style === 'katana') { // lâmina negra, fio prateado, cabo trançado
     const g = grp('hR'); rod(g, .0135, -.2, .08, metal); for (let i = 0; i < 6; i++) add(g, new THREE.OctahedronGeometry(.0125), edge, M4(.011, 0, -.17 + i * .042, 0, 0, 0, V(.35, .8, 1.25))); add(g, flat(new THREE.CylinderGeometry(.05, .05, .012, 8)), metal, M4(0, 0, .09, Math.PI / 2)); add(g, new THREE.TorusGeometry(.05, .005, 5, 16), edge, M4(0, 0, .092)); add(g, new THREE.TorusGeometry(.016, .005, 5, 10), edge, M4(0, 0, -.2));

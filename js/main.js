@@ -144,7 +144,7 @@ document.getElementById('c').addEventListener('webglcontextrestored', () => loca
 function boot() {
   if (PHONE) setTouch(true);
   try { R = new Renderer(document.getElementById('c'), S); } catch { return fail('Este navegador não abriu o WebGL. Tente no Chrome, Edge ou Firefox com aceleração de hardware ligada.'); }
-  loadModels(['bhorgram']).then(() => { imgs = portraits(R); hud = new HUD(imgs); hud.touch = tOn; { const t0 = performance.now(); title = new TitleStage(R); window.__tt = performance.now() - t0; } showTitle(); requestAnimationFrame(frame); document.documentElement.dataset.ready = 1; });
+  loadModels(['vhezkar', 'ilzhae', 'bhorgram', 'syvhael']).then(() => { imgs = portraits(R); hud = new HUD(imgs); hud.touch = tOn; { const t0 = performance.now(); title = new TitleStage(R); window.__tt = performance.now() - t0; } showTitle(); requestAnimationFrame(frame); document.documentElement.dataset.ready = 1; });
   const wake = () => { audio.init(); removeEventListener('pointerdown', wake); removeEventListener('keydown', wake); }; addEventListener('pointerdown', wake); addEventListener('keydown', wake); if (PHONE) for (const n of ['touchend', 'click']) addEventListener(n, () => { if (audio.c && audio.c.state !== 'running') audio.c.resume?.(); });
 }
 window.__sdm = { get game() { return game; }, get R() { return R; }, cfg, step, startFight, get mode() { return mode; }, get touch() { return touch; } };
